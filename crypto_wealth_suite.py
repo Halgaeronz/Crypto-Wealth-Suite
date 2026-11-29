@@ -42,7 +42,7 @@ with tab2:
             {"Coin": "BTC", "Amount": 0.5, "Buy Price": 45000},
             {"Coin": "ETH", "Amount": 2.0, "Buy Price": 2500},
         ])
-    edited = st.data_editor(st.session_state.portfolio, num_rows="dynamic", use_container_width=True)
+    edited = st.data_editor(st.session_state.portfolio, num_rows="dynamic", use_container_width=True, key="portfolio_editor")
     st.session_state.portfolio = edited
     prices = {"BTC": 60271, "ETH": 2800, "SOL": 145}
     try:
@@ -65,23 +65,23 @@ with tab2:
 with tab3:
     st.header("3. Misplaced Crypto Wealth")
     st.markdown("- **~3.7M BTC lost forever**\n- **~$140B in lost BTC**\n- **~20% wallets inaccessible**\n- Same story as book: *$10 Trillion Thrown Away*")
-    lost = st.slider("Lost BTC (Millions)", 1.0, 5.0, 3.7)
-    bp = st.number_input("BTC Price ($)", value=60271)
+    lost = st.slider("Lost BTC (Millions)", 1.0, 5.0, 3.7, key="tab3_lost")
+    bp = st.number_input("BTC Price ($)", value=60271, key="tab3_btc_price")
     st.metric("Value of Lost BTC", f"${lost*1000000*bp:,.0f}")
 
 with tab4:
     st.header("4. Actuary Leverage & SL Calculator")
     col1, col2 = st.columns(2)
     with col1:
-        capital = st.number_input("Capital ($)", value=50000)
-        entry = st.number_input("Entry ($)", value=45000)
-        leverage = st.number_input("Leverage (x)", value=20)
-        target = st.number_input("Target ($)", value=200000)
+        capital = st.number_input("Capital ($)", value=50000, key="tab4_capital")
+        entry = st.number_input("Entry ($)", value=45000, key="tab4_entry")
+        leverage = st.number_input("Leverage (x)", value=20, key="tab4_leverage")
+        target = st.number_input("Target ($)", value=200000, key="tab4_target")
     with col2:
-        sl_pct = st.number_input("SL % Below Entry", value=1.0)
-        p_touch = st.slider("P(Touch $45k) %", 0, 100, 42)
-        p_200 = st.slider("P(Reach Target | Touch) %", 0, 100, 35)
-        p_surv = st.slider("P(Survive Leverage) %", 0, 100, 8)
+        sl_pct = st.number_input("SL % Below Entry", value=1.0, key="tab4_sl")
+        p_touch = st.slider("P(Touch $45k) %", 0, 100, 42, key="tab4_p_touch")
+        p_200 = st.slider("P(Reach Target | Touch) %", 0, 100, 35, key="tab4_p_target")
+        p_surv = st.slider("P(Survive Leverage) %", 0, 100, 8, key="tab4_p_surv")
     position = capital*leverage; btc_amt = position/entry if entry else 0
     profit = (btc_amt*target)-position; roi = profit/capital*100 if capital else 0
     sl_price = entry*(1-sl_pct/100); loss_sl = position*(sl_pct/100)
@@ -100,15 +100,17 @@ with tab4:
 
 with tab5:
     st.header("5. Liquidation Heatmap")
-    cp = st.number_input("Current BTC Price", value=60271)
+    cp = st.number_input("Current BTC Price", value=60271, key="tab5_price")
     df_liq = pd.DataFrame({"Price":[42750,45000,52000,57250,62100,70000,100000,200000],"Intensity":[95,90,75,88,60,50,40,30]})
     st.bar_chart(df_liq.set_index("Price"))
     st.error("If BTC falls to $42,750, 20x longs from $45k liquidated.")
 
 with tab6:
     st.header("6. Risk of Ruin - 1,000 Simulations")
-    sim_lev = st.number_input("Leverage", value=20); sim_days = st.slider("Hold Days", 1, 365, 30); sims = st.slider("Simulations", 100, 2000, 1000)
-    if st.button("Run Simulations"):
+    sim_lev = st.number_input("Leverage", value=20, key="tab6_leverage")
+    sim_days = st.slider("Hold Days", 1, 365, 30, key="tab6_days")
+    sims = st.slider("Simulations", 100, 2000, 1000, key="tab6_sims")
+    if st.button("Run Simulations", key="tab6_run"):
         np.random.seed(42); ruin=0; liq_drop=1/sim_lev
         for _ in range(sims):
             daily = np.random.normal(0.001, 0.04, sim_days)
@@ -117,7 +119,11 @@ with tab6:
 
 with tab7:
     st.header("7. BTC Options - Black-Scholes")
-    S = st.number_input("Spot (S)", value=60271); K = st.number_input("Strike (K)", value=200000); T = st.number_input("Time Years", value=1.0); r = st.number_input("Rate", value=0.05); sigma = st.number_input("Volatility", value=0.80)
+    S = st.number_input("Spot (S)", value=60271, key="tab7_S")
+    K = st.number_input("Strike (K)", value=200000, key="tab7_K")
+    T = st.number_input("Time Years", value=1.0, key="tab7_T")
+    r = st.number_input("Rate", value=0.05, key="tab7_r")
+    sigma = st.number_input("Volatility", value=0.80, key="tab7_vol")
     if S>0 and K>0 and T>0:
         d1 = (math.log(S/K)+(r+0.5*sigma**2)*T)/(sigma*math.sqrt(T)); d2=d1-sigma*math.sqrt(T)
         call = S*norm.cdf(d1)-K*math.exp(-r*T)*norm.cdf(d2); put = K*math.exp(-r*T)*norm.cdf(-d2)-S*norm.cdf(-d1)
@@ -126,7 +132,10 @@ with tab7:
 
 with tab8:
     st.header("8. Funding Fee Killer")
-    f_cap = st.number_input("Capital", value=50000); f_lev = st.number_input("Leverage", value=20); f_rate = st.number_input("Funding per 8h (%)", value=0.01); f_days = st.slider("Hold Days", 1, 3650, 365)
+    f_cap = st.number_input("Capital", value=50000, key="tab8_capital")
+    f_lev = st.number_input("Leverage", value=20, key="tab8_leverage")
+    f_rate = st.number_input("Funding per 8h (%)", value=0.01, key="tab8_rate")
+    f_days = st.slider("Hold Days", 1, 3650, 365, key="tab8_days")
     pos_f = f_cap*f_lev; total_f = pos_f*(f_rate/100)*(f_days*3)
     st.metric("Total Funding Paid", f"${total_f:,.0f}"); st.metric("Capital Left", f"${f_cap-total_f:,.0f}")
     if f_cap-total_f <= 0:
